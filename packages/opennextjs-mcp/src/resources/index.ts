@@ -6,72 +6,49 @@
  * @packageDocumentation
  */
 
-import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { readWranglerConfig } from './wrangler-config.js';
 import { readOpenNextConfigResource } from './opennext-config.js';
 import { readPackageJsonResource } from './package-json.js';
 import { readProjectStructure } from './project-structure.js';
 
 /**
- * Resource definitions
- */
-const RESOURCES = [
-  {
-    uri: 'opennextjs://config/wrangler.toml',
-    name: 'Wrangler Configuration',
-    description: 'Cloudflare Workers configuration file (wrangler.toml)',
-    mimeType: 'text/toml',
-    handler: readWranglerConfig,
-  },
-  {
-    uri: 'opennextjs://config/open-next.config.ts',
-    name: 'OpenNext Configuration',
-    description: 'OpenNext.js Cloudflare configuration file',
-    mimeType: 'text/typescript',
-    handler: readOpenNextConfigResource,
-  },
-  {
-    uri: 'opennextjs://config/package.json',
-    name: 'Package Configuration',
-    description: 'Project package.json file with dependencies and scripts',
-    mimeType: 'application/json',
-    handler: readPackageJsonResource,
-  },
-  {
-    uri: 'opennextjs://project/structure',
-    name: 'Project Structure',
-    description: 'Project file tree and key directories',
-    mimeType: 'application/json',
-    handler: readProjectStructure,
-  },
-];
-
-/**
  * Register all resources with the MCP server
  */
-export function registerAllResources(server: Server): void {
-  // Register resources/list handler
-  (server as unknown as { setRequestHandler: (method: string, handler: () => Promise<unknown>) => void }).setRequestHandler('resources/list', () => {
-    return Promise.resolve({
-      resources: RESOURCES.map((resource) => ({
-        uri: resource.uri,
-        name: resource.name,
-        description: resource.description,
-        mimeType: resource.mimeType,
-      })),
-    });
+export function registerAllResources(mcpServer: McpServer): void {
+  // Register wrangler.toml resource
+  mcpServer.registerResource('wrangler-config', 'opennextjs://config/wrangler.toml', {
+    title: 'Wrangler Configuration',
+    description: 'Cloudflare Workers configuration file (wrangler.toml)',
+    mimeType: 'text/toml'
+  }, async () => {
+    return readWranglerConfig('opennextjs://config/wrangler.toml');
   });
 
-  // Register resources/read handler
-  (server as unknown as { setRequestHandler: (method: string, handler: (request: { params: { uri: string } }) => Promise<unknown>) => void }).setRequestHandler('resources/read', (request) => {
-    const params = request.params as { uri: string };
-    const uri = params.uri;
-    const resource = RESOURCES.find((r) => r.uri === uri);
+  // Register open-next.config.ts resource
+  mcpServer.registerResource('opennext-config', 'opennextjs://config/open-next.config.ts', {
+    title: 'OpenNext Configuration',
+    description: 'OpenNext.js Cloudflare configuration file',
+    mimeType: 'text/typescript'
+  }, async () => {
+    return readOpenNextConfigResource('opennextjs://config/open-next.config.ts');
+  });
 
-    if (!resource) {
-      throw new Error(`Unknown resource: ${uri}`);
-    }
+  // Register package.json resource
+  mcpServer.registerResource('package-json', 'opennextjs://config/package.json', {
+    title: 'Package Configuration',
+    description: 'Project package.json file with dependencies and scripts',
+    mimeType: 'application/json'
+  }, async () => {
+    return readPackageJsonResource('opennextjs://config/package.json');
+  });
 
-    return resource.handler(uri);
+  // Register project structure resource
+  mcpServer.registerResource('project-structure', 'opennextjs://project/structure', {
+    title: 'Project Structure',
+    description: 'Project file tree and key directories',
+    mimeType: 'application/json'
+  }, async () => {
+    return readProjectStructure('opennextjs://project/structure');
   });
 }

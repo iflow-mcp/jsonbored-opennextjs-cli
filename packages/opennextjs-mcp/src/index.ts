@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerAllTools } from './tools/index.js';
 import { registerAllResources } from './resources/index.js';
@@ -18,28 +18,21 @@ import { registerAllPrompts } from './prompts/index.js';
  * Main entry point for MCP server
  */
 async function main(): Promise<void> {
-  const server = new Server(
+  const mcpServer = new McpServer(
     {
       name: 'opennextjs-mcp',
       version: '0.1.0',
-    },
-    {
-      capabilities: {
-        tools: {},
-        resources: {},
-        prompts: {},
-      },
     }
   );
 
   // Register all capabilities
-  registerAllTools(server);
-  registerAllResources(server);
-  registerAllPrompts(server);
+  registerAllTools(mcpServer);
+  registerAllResources(mcpServer);
+  registerAllPrompts(mcpServer);
 
   // Connect via stdio
   const transport = new StdioServerTransport();
-  await server.connect(transport);
+  await mcpServer.connect(transport);
 
   // Server is now running and will handle requests
 }
